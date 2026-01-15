@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>候補者一覧</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            transition: all 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-bar input,
+        .search-bar select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .search-bar input {
+            flex: 1;
+        }
+
+        .search-bar select {
+            min-width: 200px;
+        }
+
+        .search-bar button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .search-bar button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-export:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(17, 153, 142, 0.3);
+        }
+
+        .btn-export:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .export-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .export-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-content label {
+            display: block;
+            margin-bottom: 10px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .modal-content select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-cancel {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-confirm {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👥 候補者情報一覧</h1>
+            <div class="nav-links">
+                <a href="/">🏠 ホーム</a>
+                <a href="/files">📁 ファイル管理</a>
+                <a href="/templates">📋 テンプレート管理</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div id="message" class="message"></div>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="氏名、メール、電話番号で検索...">
+                <button onclick="loadCandidates()">🔍 検索</button>
+                <button onclick="location.reload()"
+                    style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">🔄 更新</button>
+            </div>
+            <div id="candidatesTable">
+                <div class="loading">👥 候補者を読み込み中...</div>
+            </div>
+        </div>
+    </div>
+    <!-- エクスポートモーダル -->
+    <div id="exportModal" class="export-modal">
+        <div class="modal-content">
+            <h2>📄 履歴書エクスポート</h2>
+            <p><strong>候補者:</strong> <span id="exportCandidateName"></span></p>
+            <label for="templateSelect">テンプレートを選択:</label>
+            <select id="templateSelect">
+                <option value="">元のテンプレートを使用</option>
+            </select>
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeExportModal()">キャンセル</button>
+                <button class="btn-confirm" onclick="confirmExport()">エクスポート</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let currentCandidateId = null;
+        async function loadCandidates() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            const tableDiv = document.getElementById('candidatesTable');
+            tableDiv.innerHTML = '<div class="loading">👥 候補者を読み込み中...</div>';
+            try {
+                const response = await fetch('/candidates/list');
+                const data = await response.json();
+                if (!data.items || data.items.length === 0) {
+                    tableDiv.innerHTML = '<div class="loading">📭 候補者が登録されていません</div>';
+                    return;
+                }
+                // 検索フィルター
+                let filteredItems = data.items;
+                if (searchQuery) {
+                    filteredItems = data.items.filter(item =>
+                        (item.氏名 && item.氏名.toLowerCase().includes(searchQuery)) ||
+                        (item.メール && item.メール.toLowerCase().includes(searchQuery)) ||
+                        (item.電話番号 && item.電話番号.includes(searchQuery))
+                    );
+                }
+                if (filteredItems.length === 0) {
+                    tableDiv.innerHTML = '<div class="loading">🔍 検索結果が見つかりませんでした</div>';
+                    return;
+                }
+                const tableHTML = `
+<table>
+<thead>
+<tr>
+<th>👤 氏名</th>
+<th>📧 メール</th>
+<th>📞 電話番号</th>
+<th>🎂 生年月日</th>
+<th>📅 登録日時</th>
+<th>📄 操作</th>
+</tr>
+</thead>
+<tbody>
+${filteredItems.map(candidate => `
+<tr>
+<td><strong>${candidate.氏名 || '-'}</strong><br><small>${candidate.フリガナ || ''}</small></td>
+<td>${candidate.メール || '-'}</td>
+<td>${candidate.電話番号 || '-'}</td>
+<td>${candidate.生年月日 || '-'}</td>
+<td>${candidate.created_at || '-'}</td>
+<td>
+<button class="btn-export" onclick='openExportModal("${candidate.id}", "${(candidate.氏名 || '').replace(/"/g, '"')}")'>
+📥 エクスポート
+</button>
+</td>
+</tr>
+`).join('')}
+</tbody>
+</table>
+`;
+                tableDiv.innerHTML = tableHTML;
+            } catch (error) {
+                tableDiv.innerHTML = '<div class="loading">❌ エラーが発生しました</div>';
+                console.error('Error loading candidates:', error);
+            }
+        }
+        async function loadTemplates() {
+            try {
+                const response = await fetch('/templates/list');
+                const data = await response.json();
+                const select = document.getElementById('templateSelect');
+                data.items.forEach(template => {
+                    const option = document.createElement('option');
+                    option.value = template.name;
+                    option.textContent = template.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading templates:', error);
+            }
+        }
+        function openExportModal(candidateId, candidateName) {
+            currentCandidateId = candidateId;
+            document.getElementById('exportCandidateName').textContent = candidateName;
+            document.getElementById('exportModal').classList.add('show');
+        }
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.remove('show');
+            currentCandidateId = null;
+        }
+        async function confirmExport() {
+            const templateName = document.getElementById('templateSelect').value;
+            if (!currentCandidateId) {
+                showMessage('❌ 候補者が選択されていません', 'error');
+                return;
+            }
+            // candidate_idを先に保存してからモーダルを閉じる
+            const candidateId = currentCandidateId;
+            closeExportModal();
+            showMessage('📥 履歴書をエクスポート中...', 'success');
+            try {
+                const formData = new FormData();
+                formData.append('candidate_id', candidateId);
+                if (templateName) {
+                    formData.append('template_name', templateName);
+                }
+                const response = await fetch('/fill', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `resume_${candidateId.substring(0, 8)}.xlsx`;
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    showMessage('✅ 履歴書をエクスポートしました', 'success');
+                } else {
+                    const data = await response.json();
+                    showMessage(`❌ エクスポートエラー: ${data.error || 'エクスポートに失敗しました'}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ エラーが発生しました: ${error.message}`, 'error');
+            }
+        }
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type} show`;
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 3000);
+        }
+        // ページ読み込み時
+        loadCandidates();
+        loadTemplates();
+    </script>
+</body>
+
+</html>

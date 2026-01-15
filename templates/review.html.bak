@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI草稿レビュー・編集</title>
+    <script src="https://cdn.jsdelivr.net/npm/ajv@8/dist/2020.min.js"></script>
+    <script src="https://unpkg.com/ajv@8/dist/ajv7.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #333;
+            font-size: 26px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .info-bar {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .info-label {
+            color: #666;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+        .info-value {
+            color: #333;
+            font-family: monospace;
+        }
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .form-section {
+            margin-bottom: 25px;
+        }
+        .form-section label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="tel"]:focus,
+        input[type="date"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-field {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-field label {
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .form-field.full-width {
+            grid-column: 1 / -1;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin: 25px 0 15px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .hint-text {
+            color: #999;
+            font-size: 13px;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .warning-message {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+            line-height: 1.6;
+        }
+        .warning-message.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-10px);
+            }
+            75% {
+                transform: translateX(10px);
+            }
+        }
+        .warning-message strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.6);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        .history-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 30px;
+        }
+        .history-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .revision-list {
+            list-style: none;
+        }
+        .revision-item {
+            background: white;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 14px;
+        }
+        .no-revisions {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        .back-link:hover {
+            background: #e9ecef;
+            transform: translateX(-5px);
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .loading-overlay.show {
+            display: flex;
+        }
+        .loading-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        .success-message {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            display: none;
+            animation: slideIn 0.3s ease;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .success-message.show {
+            display: block;
+        }
+        .success-message code {
+            background: #c3e6cb;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            font-weight: bold;
+            color: #0d4523;
+        }
+        #candidate-id-display {
+            animation: highlightFade 2s ease;
+        }
+        @keyframes highlightFade {
+            0% {
+                background: #ffc107;
+                transform: scale(1.05);
+            }
+            100% {
+                background: transparent;
+                transform: scale(1);
+            }
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 AI草稿レビュー・編集</h1>
+            <div class="info-bar">
+                <div class="info-item">
+                    <span class="info-label">草稿ID:</span>
+                    <span class="info-value" id="display-draft-id">{{ draft_id }}</span>
+                </div>
+                <div class="info-item" id="candidate-id-display" style="display: none;">
+                    <span class="info-label">候補者ID:</span>
+                    <span class="info-value" id="display-candidate-id"></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">ソースファイル:</span>
+                    <span class="info-value">{{ source_file }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <form id="reviewForm">
+                <input type="hidden" name="draft_id" value="{{ draft_id }}">
+
+                <!-- 基本情報 -->
+                <div class="form-section">
+                    <h3 class="section-title">👤 基本情報</h3>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="field_氏名">氏名 <span style="color: red;">*</span></label>
+                            <input type="text" id="field_氏名" name="氏名" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="field_フリガナ">フリガナ <span style="color: red;">*</span></label>
+                            <input type="text" id="field_フリガナ" name="フリガナ" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="field_生年月日">生年月日 <span style="color: red;">*</span></label>
+                            <input type="text" id="field_生年月日" name="生年月日" placeholder="例: 1990-01-01" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="field_性別">性別</label>
+                            <select id="field_性別" name="性別">
+                                <option value="">選択してください</option>
+                                <option value="男性">男性</option>
+                                <option value="女性">女性</option>
+                                <option value="その他">その他</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="field_国籍">国籍</label>
+                            <input type="text" id="field_国籍" name="国籍" placeholder="例: 日本">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 連絡先情報 -->
+                <h3 class="section-title">📞 連絡先情報</h3>
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label for="field_住所">住所 <span style="color: red;">*</span></label>
+                        <input type="text" id="field_住所" name="住所" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="field_電話番号">電話番号 <span style="color: red;">*</span></label>
+                        <input type="tel" id="field_電話番号" name="電話番号" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="field_メール">メール <span style="color: red;">*</span></label>
+                        <input type="email" id="field_メール" name="メール" required>
+                    </div>
+                    <div class="form-field">
+                        <label for="field_携帯電話">携帯電話</label>
+                        <input type="tel" id="field_携帯電話" name="携帯電話">
+                    </div>
+                </div>
+
+                <!-- 学歴・職歴 -->
+                <h3 class="section-title">🎓 学歴・職歴</h3>
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label for="field_最終学歴">最終学歴</label>
+                        <input type="text" id="field_最終学歴" name="最終学歴">
+                    </div>
+                    <div class="form-field">
+                        <label for="field_卒業年">卒業年</label>
+                        <input type="text" id="field_卒業年" name="卒業年" placeholder="例: 2015年3月">
+                    </div>
+                    <div class="form-field">
+                        <label for="field_学位">学位</label>
+                        <input type="text" id="field_学位" name="学位" placeholder="例: 学士">
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="field_専攻">専攻</label>
+                        <input type="text" id="field_専攻" name="専攻">
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="field_職歴">職歴</label>
+                        <textarea id="field_職歴" name="職歴" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <!-- スキル・その他 -->
+                <h3 class="section-title">💼 スキル・その他</h3>
+                <div class="form-grid">
+                    <div class="form-field full-width">
+                        <label for="field_資格">資格</label>
+                        <textarea id="field_資格" name="資格" rows="2"></textarea>
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="field_スキル">スキル</label>
+                        <textarea id="field_スキル" name="スキル" rows="3"></textarea>
+                    </div>
+                    <div class="form-field">
+                        <label for="field_言語">言語</label>
+                        <input type="text" id="field_言語" name="言語" placeholder="例: 日本語、英語">
+                    </div>
+                    <div class="form-field">
+                        <label for="field_在留資格">在留資格</label>
+                        <input type="text" id="field_在留資格" name="在留資格">
+                    </div>
+                    <div class="form-field full-width">
+                        <label for="field_備考">備考</label>
+                        <textarea id="field_備考" name="備考" rows="2"></textarea>
+                    </div>
+                </div>
+
+                <!-- エディタと処理オプション -->
+                <div class="form-section">
+                    <label for="editor">👤 編集者（表示名）</label>
+                    <input type="text" name="editor" id="editor" placeholder="例：丁 哲煥">
+                </div>
+
+                <div class="form-section">
+                    <label for="template_name">📋 候補テンプレート（オプション）</label>
+                    <select id="template_name" name="template_name"></select>
+                    <div class="hint-text" id="tpl_hint">テンプレート読み込み中...</div>
+                </div>
+
+                <div class="warning-message" id="req_warn"></div>
+
+                <div class="button-group">
+                    <button type="button" class="btn-primary" onclick="commitAndFill()">
+                        ✅ 校正完了 → 入庫 → Excel回填
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="saveRevision()">
+                        💾 修訂保存（回填なし）
+                    </button>
+                </div>
+            </form>
+
+            <div class="success-message" id="successMessage"></div>
+
+            <div class="history-section">
+                <h3>📚 修訂履歴</h3>
+                <ul class="revision-list" id="revList">
+                    <li class="no-revisions">修訂記録はまだありません</li>
+                </ul>
+            </div>
+
+            <a href="/" class="back-link">← ホームに戻る</a>
+        </div>
+    </div>
+
+    <!-- ローディングオーバーレイ -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p style="color: #333; font-weight: 600;">処理中...</p>
+        </div>
+    </div>
+
+    <script>
+        let __schema = null;
+        const REQUIRED_FIELDS = ["氏名", "フリガナ", "生年月日", "住所", "電話番号", "メール"];
+        let initialData = {};
+
+        // フォームフィールドからJSONオブジェクトを構築
+        function collectFormData() {
+            const data = {};
+            const form = document.getElementById('reviewForm');
+            const inputs = form.querySelectorAll('input[id^="field_"], textarea[id^="field_"], select[id^="field_"]');
+            
+            inputs.forEach(input => {
+                const fieldName = input.id.replace('field_', '');
+                let value = input.value.trim();
+                
+                // リスト型フィールド（学歴、職歴、資格）を処理
+                if (['学歴', '職歴', '資格'].includes(fieldName) && value) {
+                    // 改行で分割してリストに変換
+                    data[fieldName] = value.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+                } else if (value) {
+                    data[fieldName] = value;
+                }
+            });
+            
+            console.log('📋 collectFormData result:', data);
+            console.log('📋 Keys:', Object.keys(data));
+            console.log('📋 JSON string:', JSON.stringify(data, null, 2));
+            return data;
+        }
+
+        // JSONオブジェクトをフォームフィールドに展開
+        function populateForm(data) {
+            initialData = data;
+            for (const [key, value] of Object.entries(data)) {
+                const field = document.getElementById(`field_${key}`);
+                if (field) {
+                    if (typeof value === 'object') {
+                        field.value = JSON.stringify(value, null, 2);
+                    } else {
+                        field.value = value;
+                    }
+                }
+            }
+        }
+
+        async function loadSchema() {
+            try {
+                const r = await fetch('/schema');
+                __schema = await r.json();
+            } catch (e) {
+                console.error('Schema loading failed:', e);
+            }
+        }
+
+        async function loadTemplates() {
+            try {
+                const r = await fetch('/templates/list');
+                const j = await r.json();
+                const sel = document.getElementById('template_name');
+                sel.innerHTML = '<option value="">（選択なし: 元のテンプレートを使用）</option>' +
+                    (j.items || []).map(x => `<option value="${x.name}">${x.name}</option>`).join('');
+                document.getElementById('tpl_hint').textContent = j.items && j.items.length ?
+                    `${j.items.length} 個のテンプレートが利用可能` :
+                    'テンプレートディレクトリにテンプレートがありません';
+            } catch (e) {
+                console.error('Templates loading failed:', e);
+                document.getElementById('tpl_hint').textContent = 'テンプレートの読み込みに失敗しました';
+            }
+        }
+
+        function clientValidate() {
+            const data = collectFormData();
+            const warn = document.getElementById('req_warn');
+
+            // 必須フィールドチェック
+            const missingFields = REQUIRED_FIELDS.filter(field => !data[field]);
+            if (missingFields.length > 0) {
+                warn.innerHTML = `<strong>⚠️ 必須フィールドが入力されていません:</strong><br>• ${missingFields.join('<br>• ')}`;
+                warn.classList.add('show');
+                return false;
+            }
+
+            warn.classList.remove('show');
+            return true;
+        }
+
+        function showLoading(show) {
+            const overlay = document.getElementById('loadingOverlay');
+            if (show) {
+                overlay.classList.add('show');
+            } else {
+                overlay.classList.remove('show');
+            }
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.innerHTML = message;
+            successDiv.classList.add('show');
+            setTimeout(() => {
+                successDiv.classList.remove('show');
+            }, 5000);
+        }
+
+        async function commitAndFill() {
+            if (!clientValidate()) return;
+            showLoading(true);
+
+            const formData = collectFormData();
+            const editor = document.getElementById('editor').value || '匿名';
+            const draftId = document.querySelector('input[name="draft_id"]').value;
+
+            try {
+                // フォームデータをJSONとして送信
+                const payload = {
+                    raw_json: JSON.stringify(formData),
+                    editor: editor,
+                    draft_id: draftId
+                };
+
+                const fd = new FormData();
+                for (const [key, value] of Object.entries(payload)) {
+                    fd.append(key, value);
+                }
+
+                // 先提交入庫
+                const r = await fetch('/commit', {
+                    method: 'POST',
+                    body: fd
+                });
+
+                // レスポンスがJSONかチェック
+                const contentType = r.headers.get('content-type');
+                let j;
+                if (contentType && contentType.includes('application/json')) {
+                    j = await r.json();
+                } else {
+                    const text = await r.text();
+                    throw new Error(`サーバーエラー (${r.status}): ${text.substring(0, 100)}`);
+                }
+
+                if (!r.ok) {
+                    showLoading(false);
+                    let errorMsg = '⚠️ ' + (j.error || '提交失敗');
+                    if (j.message) {
+                        errorMsg += '\n\n' + j.message;
+                    } else if (j.detail) {
+                        errorMsg += '\n\n詳細: ' + JSON.stringify(j.detail, null, 2);
+                    } else if (j.fields) {
+                        errorMsg += '\n\n不足フィールド: ' + j.fields.join(', ');
+                    }
+                    alert(errorMsg);
+                    return;
+                }
+
+                const candidate_id = j.candidate_id;
+                const tname = document.getElementById('template_name').value;
+
+                // 再回填（帯候補テンプレート）
+                const fd2 = new FormData();
+                fd2.append('candidate_id', candidate_id);
+                if (tname) fd2.append('template_name', tname);
+
+                const r2 = await fetch('/fill', {
+                    method: 'POST',
+                    body: fd2
+                });
+
+                if (!r2.ok) {
+                    // レスポンスがJSONかチェック
+                    const contentType2 = r2.headers.get('content-type');
+                    if (contentType2 && contentType2.includes('application/json')) {
+                        const e = await r2.json();
+                        showLoading(false);
+                        alert('⚠️ 回填失敗: ' + (e.error || JSON.stringify(e)));
+                    } else {
+                        const text = await r2.text();
+                        showLoading(false);
+                        alert('⚠️ 回填失敗: サーバーエラー (' + r2.status + ')');
+                    }
+                    return;
+                }
+
+                const blob = await r2.blob();
+                const a = document.createElement('a');
+                const url = window.URL.createObjectURL(blob);
+                a.href = url;
+                a.download = 'filled_' + candidate_id + '.xlsx';
+                a.click();
+                window.URL.revokeObjectURL(url);
+
+                showLoading(false);
+
+                // 候補者IDと草稿IDの紐づけを画面に表示
+                const displayDraftId = document.getElementById('display-draft-id');
+                if (displayDraftId) {
+                    const draftIdText = displayDraftId.textContent;
+                    document.getElementById('display-candidate-id').textContent = candidate_id;
+                    document.getElementById('candidate-id-display').style.display = 'block';
+                    showSuccess(`✅ 処理完了！<br><br><strong>紐づけ情報:</strong><br>• 草稿ID: <code>${draftIdText}</code><br>• 候補者ID: <code>${candidate_id}</code><br><br>• データベースに保存されました<br>• Excelファイルがダウンロードされました`);
+                } else {
+                    showSuccess(`✅ 処理完了！<br><br>• 候補者ID: <code>${candidate_id}</code><br>• データベースに保存されました<br>• Excelファイルがダウンロードされました`);
+                }
+
+                // 修訂履歴を表示
+                loadRevisions(candidate_id);
+            } catch (e) {
+                showLoading(false);
+                alert('⚠️ エラーが発生しました: ' + e.message);
+            }
+        }
+
+        async function saveRevision() {
+            if (!clientValidate()) return;
+
+            // 画面に表示されている候補者IDを取得（既に保存済みの場合）
+            const displayCandidateIdEl = document.getElementById('display-candidate-id');
+            const existingCandidateId = displayCandidateIdEl ? displayCandidateIdEl.textContent : '';
+            const displayDraftIdEl = document.getElementById('display-draft-id');
+            const draftId = displayDraftIdEl ? displayDraftIdEl.textContent : '';
+
+            // 候補者IDがない場合はユーザーに確認
+            let candidateIdToUse = existingCandidateId || '';
+            if (!candidateIdToUse) {
+                const userChoice = confirm('初回保存です。新しい候補者IDを自動生成しますか？\n\n「はい」: 自動生成\n「いいえ」: 既存のIDを入力');
+                if (!userChoice) {
+                    // 既存IDを入力
+                    candidateIdToUse = prompt('候補者ID（candidate_id）を入力してください:');
+                    if (!candidateIdToUse) {
+                        alert('⚠️ キャンセルされました');
+                        return;
+                    }
+                }
+            }
+
+            showLoading(true);
+
+            const formData = collectFormData();
+            const editor = document.getElementById('editor').value || '匿名';
+
+            console.log('🔍 DEBUG: formData keys:', Object.keys(formData));
+            console.log('🔍 DEBUG: Required fields:', REQUIRED_FIELDS);
+            const missingInData = REQUIRED_FIELDS.filter(f => !formData[f]);
+            console.log('🔍 DEBUG: Missing in formData:', missingInData);
+
+            // フォームデータをJSONとして送信
+            const payload = {
+                raw_json: JSON.stringify(formData),
+                editor: editor
+            };
+
+            if (candidateIdToUse) {
+                payload.candidate_id = candidateIdToUse;
+            }
+
+            if (draftId) {
+                payload.draft_id = draftId;
+            }
+
+            const fd = new FormData();
+            for (const [key, value] of Object.entries(payload)) {
+                fd.append(key, value);
+            }
+            console.log('📨 Payload keys:', Object.keys(payload));
+            console.log('📨 FormData keys:', Array.from(fd.keys()));
+            console.log('📨 FormData raw_json length:', payload.raw_json.length);
+
+            try {
+                const r = await fetch('/revise', {
+                    method: 'POST',
+                    body: fd
+                });
+
+                const j = await r.json();
+                showLoading(false);
+                console.log('📬 /revise response status:', r.status);
+                console.log('📬 /revise response:', j);
+
+                if (!r.ok) {
+                    let errorMsg = '⚠️ ' + (j.error || '修訂保存失敗');
+                    if (j.message) {
+                        errorMsg += '\n\n' + j.message;
+                    } else if (j.detail) {
+                        errorMsg += '\n\n詳細: ' + JSON.stringify(j.detail, null, 2);
+                    } else if (j.fields) {
+                        errorMsg += '\n\n不足フィールド: ' + j.fields.join(', ');
+                    }
+                    console.error('❌ /revise error:', j);
+                    alert(errorMsg);
+                    return;
+                }
+
+                // 候補者IDと草稿IDの紐づけを画面に表示
+                const newCandidateId = j.candidate_id;
+                if (displayCandidateIdEl) {
+                    displayCandidateIdEl.textContent = newCandidateId;
+                }
+
+                const candidateIdDisplay = document.getElementById('candidate-id-display');
+                if (candidateIdDisplay) {
+                    candidateIdDisplay.style.display = 'block';
+                }
+
+                showSuccess(`✅ 修訂が保存されました<br><br><strong>紐づけ情報:</strong><br>• 草稿ID: <code>${draftId}</code><br>• 候補者ID: <code>${newCandidateId}</code><br>• 修訂ID: <code>${j.revision_id}</code>`);
+
+                loadRevisions(newCandidateId);
+            } catch (e) {
+                showLoading(false);
+                console.error('❌ Exception:', e);
+                alert('⚠️ エラーが発生しました: ' + e.message);
+            }
+        }
+
+        async function loadRevisions(candidate_id) {
+            try {
+                const r = await fetch('/revisions?candidate_id=' + encodeURIComponent(candidate_id));
+                const j = await r.json();
+                const ul = document.getElementById('revList');
+
+                if (!j.items || j.items.length === 0) {
+                    ul.innerHTML = '<li class="no-revisions">修訂記録はまだありません</li>';
+                    return;
+                }
+
+                ul.innerHTML = j.items.map(x => `
+                    <li class="revision-item">
+                        🕒 ${x.edited_at} | 👤 ${x.edited_by || '(未署名)'} | 🆔 ${x.revision_id}
+                    </li>
+                `).join('');
+            } catch (e) {
+                console.error('Revisions loading failed:', e);
+            }
+        }
+
+        // 初期化
+        loadSchema();
+        loadTemplates();
+
+        // ページ読み込み時にJSONデータをフォームに展開
+        window.addEventListener('DOMContentLoaded', function() {
+            try {
+                // Jinja2テンプレート変数をJavaScriptに渡す
+                const rawJsonData = {{ raw_json | safe }};
+                if (rawJsonData && Object.keys(rawJsonData).length > 0) {
+                    populateForm(rawJsonData);
+                }
+            } catch (e) {
+                console.error('Failed to parse initial JSON data:', e);
+            }
+        });
+    </script>
+</body>
+</html>

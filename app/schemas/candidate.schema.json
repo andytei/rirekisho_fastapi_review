@@ -1,0 +1,93 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/schemas/candidate.json",
+    "title": "日本語履歴書 候補者スキーマ",
+    "type": "object",
+    "properties": {
+        "氏名": {
+            "type": "string",
+            "minLength": 1
+        },
+        "フリガナ": {
+            "type": "string",
+            "minLength": 1
+        },
+        "生年月日": {
+            "type": "string",
+            "minLength": 4
+        },
+        "性別": {
+            "type": "string"
+        },
+        "郵便番号": {
+            "type": "string",
+            "pattern": "^[0-9]{3}-?[0-9]{4}$"
+        },
+        "住所": {
+            "type": "string",
+            "minLength": 1
+        },
+        "電話番号": {
+            "type": "string",
+            "minLength": 7
+        },
+        "メール": {
+            "type": "string",
+            "format": "email"
+        },
+        "国籍": {
+            "type": "string"
+        },
+        "在留資格": {
+            "type": "string"
+        },
+        "日本語レベル": {
+            "type": "string"
+        },
+        "最終学歴": {
+            "type": "string"
+        },
+        "学歴": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "職歴": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "資格": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "希望勤務地": {
+            "type": "string"
+        },
+        "希望職種": {
+            "type": "string"
+        },
+        "希望年収": {
+            "type": "string"
+        },
+        "自己PR": {
+            "type": "string"
+        },
+        "備考": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "氏名",
+        "フリガナ",
+        "生年月日",
+        "住所",
+        "電話番号",
+        "メール"
+    ],
+    "additionalProperties": true
+}

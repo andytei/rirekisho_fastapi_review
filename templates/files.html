@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>アップロードファイル管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-links a:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-bar {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-bar input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .search-bar button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete:hover {
+            background: linear-gradient(135deg, #ff5252 0%, #dd4458 100%);
+            transform: scale(1.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-linked {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-unlinked {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .message.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 アップロードファイル管理</h1>
+            <div class="nav-links">
+                <a href="/">🏠 ホーム</a>
+                <a href="/candidates">👥 候補者一覧</a>
+                <a href="/templates">📋 テンプレート管理</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div id="message" class="message"></div>
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="ファイル名または候補者名で検索...">
+                <button onclick="loadFiles()">🔍 検索</button>
+                <button onclick="location.reload()"
+                    style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">🔄 更新</button>
+            </div>
+            <div id="filesTable">
+                <div class="loading">📂 ファイルを読み込み中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadFiles() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            const tableDiv = document.getElementById('filesTable');
+            tableDiv.innerHTML = '<div class="loading">📂 ファイルを読み込み中...</div>';
+
+            try {
+                const response = await fetch('/files/list');
+                const data = await response.json();
+
+                if (!data.items || data.items.length === 0) {
+                    tableDiv.innerHTML = '<div class="loading">📭 アップロードファイルがありません</div>';
+                    return;
+                }
+
+                // 検索フィルター
+                let filteredItems = data.items;
+                if (searchQuery) {
+                    filteredItems = data.items.filter(item =>
+                        item.filename.toLowerCase().includes(searchQuery) ||
+                        (item.candidate_name && item.candidate_name.toLowerCase().includes(searchQuery))
+                    );
+                }
+
+                if (filteredItems.length === 0) {
+                    tableDiv.innerHTML = '<div class="loading">🔍 検索結果が見つかりませんでした</div>';
+                    return;
+                }
+
+                const tableHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>📄 ファイル名</th>
+                                <th>📅 アップロード日時</th>
+                                <th>💾 サイズ</th>
+                                <th>🔗 ステータス</th>
+                                <th>👤 候補者ID</th>
+                                <th>✏️ 氏名</th>
+                                <th>🗑️ 操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filteredItems.map(file => `
+                                <tr>
+                                    <td><strong>${file.filename}</strong></td>
+                                    <td>${file.upload_time}</td>
+                                    <td>${file.size}</td>
+                                    <td>
+                                        ${file.candidate_id ? '<span class="badge badge-linked">✓ 候補者あり</span>' : '<span class="badge badge-unlinked">✗ 未関連</span>'}
+                                    </td>
+                                    <td>
+                                        ${file.candidate_id ? `<code>${file.candidate_id.substring(0, 8)}...</code>` : '-'}
+                                    </td>
+                                    <td>${file.candidate_name || '-'}</td>
+                                    <td>
+                                        <button class="btn-delete" onclick="deleteFile('${file.filepath.replace(/\\/g, '/')}', '${file.filename}')" title="削除">
+                                            🗑️ 削除
+                                        </button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                tableDiv.innerHTML = tableHTML;
+            } catch (error) {
+                tableDiv.innerHTML = '<div class="loading">❌ エラーが発生しました</div>';
+                console.error('Error loading files:', error);
+            }
+        }
+
+        async function deleteFile(filepath, filename) {
+            if (!confirm(`ファイル "${filename}" を削除してもよろしいですか？`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/files/delete', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ filepath: filepath })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('✅ ファイルを削除しました', 'success');
+                    setTimeout(() => loadFiles(), 1000);
+                } else {
+                    showMessage(`❌ 削除エラー: ${data.error || '削除に失敗しました'}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`❌ エラーが発生しました: ${error.message}`, 'error');
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type} show`;
+            setTimeout(() => {
+                messageDiv.classList.remove('show');
+            }, 3000);
+        }
+
+        // ページ読み込み時にファイル一覧を取得
+        loadFiles();
+    </script>
+</body>
+
+</html>

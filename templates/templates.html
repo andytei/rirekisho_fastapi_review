@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8" />
+    <title>テンプレート管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 15px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .nav-links a:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .box {
+            border: 2px solid #e0e0e0;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .box h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        input[type="file"] {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        li {
+            margin: 10px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        li strong {
+            color: #333;
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .btn-delete:hover {
+            background: linear-gradient(135deg, #ff5252 0%, #dd4458 100%);
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        .message.show {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 テンプレート管理</h1>
+            <div class="nav-links">
+                <a href="/">🏠 ホーム</a>
+                <a href="/files">📁 ファイル管理</a>
+                <a href="/candidates">👥 候補者一覧</a>
+            </div>
+        </div>
+        <div class="main-content">
+            <div id="message" class="message"></div>
+            <div class="box">
+                <h2>📤 新規テンプレートアップロード</h2>
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <input type="file" name="file" accept=".xlsx,.xls" required />
+                    <button type="submit">📤 アップロード</button>
+                </form>
+            </div>
+            <div class="box" style="background: white;">
+                <h2>📚 テンプレート一覧</h2>
+                <ul id="tplList"></ul>
+            </div>
+        </div>
+    </div>
+    <script>
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = text;
+            msg.className = `message ${type} show`;
+            setTimeout(() => msg.classList.remove('show'), 3000);
+        }
+        async function load() {
+            const r = await fetch('/templates/list'); const j = await r.json();
+            const ul = document.getElementById('tplList');
+            if (!j.items || j.items.length === 0) {
+                ul.innerHTML = '<li style="justify-content: center; color: #999;">📭 テンプレートがありません</li>';
+                return;
+            }
+            ul.innerHTML = (j.items || []).map(x => `<li><div><strong>📄 ${x.name}</strong><br><small style="color: #666;">📦 ${x.size}</small></div><button class="btn-delete" onclick="delTpl('${x.filepath}','${x.name}')">🗑️ 削除</button></li>`).join('');
+        }
+        async function delTpl(filepath, name) {
+            if (!confirm(`テンプレート "${name}" を削除してもよろしいですか？`)) return;
+            const r = await fetch('/templates/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filepath }) });
+            const j = await r.json();
+            if (!r.ok) { showMessage('❌ 削除失敗: ' + (j.error || ''), 'error'); return; }
+            showMessage('✅ テンプレートを削除しました', 'success');
+            load();
+        }
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const fd = new FormData(form);
+            showMessage('📤 アップロード中...', 'success');
+            const r = await fetch('/templates/upload', { method: 'POST', body: fd });
+            const j = await r.json();
+            if (!r.ok) { showMessage('❌ アップロード失敗: ' + (j.error || ''), 'error'); return; }
+            showMessage('✅ テンプレートをアップロードしました', 'success');
+            load(); form.reset();
+        });
+        load();
+    </script>
+</body>
+
+</html>
