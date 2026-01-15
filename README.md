@@ -1,0 +1,1 @@
+# rirekisho_fastapi_review
